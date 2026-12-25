@@ -1,0 +1,6 @@
+{
+  "name": "AI Safety & Interpretability Lab",
+  "description": "Phòng thí nghiệm nghiên cứu SOP an toàn AI, thực thi kiểm thử hành vi và giải mã cơ chế bên trong mô hình theo 12 cổng kiểm soát.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

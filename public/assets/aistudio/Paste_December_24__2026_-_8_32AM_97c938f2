@@ -1,0 +1,665 @@
+from pathlib import Path
+import pypandoc
+
+content = r"""# AI SAFETY & CONTROL SOP
+## Quy trình chuẩn kiểm soát, giải mã, thử nghiệm và phát triển AI an toàn qua nhiều thế hệ
+
+**Phiên bản:** 1.0  
+**Ngày:** 24/12/2026  
+**Mục đích:** Tài liệu nền để nghiên cứu, thiết kế chính sách, xây dựng quy trình vận hành và triển khai bằng phương pháp Vibe Coding.
+
+---
+
+## 1. Tóm tắt điều hành
+
+Bài báo và các bình luận đặt ra một câu hỏi cốt lõi: **làm sao phát triển AI nhanh hơn mà không để năng lực của hệ thống vượt quá khả năng đánh giá, giám sát và kiểm soát của con người?**
+
+Đây không chỉ là bài toán giải thích một câu trả lời. Rủi ro nằm ở toàn bộ vòng đời: dữ liệu, huấn luyện, tinh chỉnh, công cụ được cấp, quyền tự chủ, triển khai, giám sát và việc AI tham gia nghiên cứu hoặc phát triển hệ thống AI kế tiếp.
+
+### Kết luận đề xuất
+
+Không nên đặt điều kiện bất khả thi là phải giải thích hoàn toàn mọi tham số và mọi phép tính bên trong mô hình trước khi được nâng cấp. Năng lực giải thích cơ chế hiện còn giới hạn; một lời giải thích cục bộ không tự động chứng minh hệ thống an toàn.
+
+Thay vào đó, áp dụng nguyên tắc:
+
+> **Không mở rộng quyền tự chủ, quy mô triển khai hoặc năng lực nguy hiểm nếu chưa có bằng chứng tương xứng rằng rủi ro đã được đo, giảm thiểu, giám sát và có thể ngắt/thu hồi.**
+
+SOP được đề xuất dựa trên 6 lớp kiểm soát:
+
+1. Quản trị và phân loại rủi ro ngay từ đầu.
+2. Lập bản đồ hệ thống và quyền hạn của AI.
+3. Đo lường hành vi bằng kiểm thử độc lập, lặp lại được.
+4. Giải mã cơ chế bên trong theo mức độ rủi ro.
+5. Thử nghiệm trong môi trường cô lập, triển khai theo từng nấc.
+6. Giám sát liên tục, có nút dừng, rollback và quy trình xử lý sự cố.
+
+Đặc biệt, **AI hỗ trợ nghiên cứu AI không đồng nghĩa AI được tự cấp quyền thay đổi, huấn luyện, triển khai hoặc phát hành thế hệ kế tiếp.** Những quyền này phải tách biệt và cần phê duyệt của con người.
+
+---
+
+## 2. Tổng hợp vấn đề từ bài báo và bình luận
+
+### 2.1. Các quan điểm chính
+
+| Nguồn/quan điểm | Nội dung cốt lõi | Đánh giá |
+|---|---|---|
+| Dario Amodei (Anthropic) | AI giống trồng cây: hệ thống tự tổ chức, khó giải thích đầy đủ; năng lực AI hỗ trợ R&D tăng nhanh | Cảnh báo về khoảng cách giữa năng lực và hiểu biết |
+| Sam Altman (OpenAI) | Chưa thể giải thích đầy đủ cơ chế bên trong; bài toán alignment chưa được giải quyết hoàn toàn | Cần kiểm soát theo năng lực và bằng chứng |
+| Sundar Pichai (Google) | Khó giải thích chính xác vì sao mô hình đưa ra một câu trả lời cụ thể | Nhấn mạnh giới hạn giải thích mô hình |
+| Ý kiến “AI là người X kết nối hàng tỷ người” | AI tổng hợp thông tin từ nhiều người theo thời gian thực | Cách ví von dễ hiểu nhưng không chính xác về cơ chế huấn luyện và suy luận |
+| Ý kiến AI giống người chơi game | Biết mã nguồn trò chơi không đồng nghĩa dự đoán được mọi hành động của người chơi | Phân biệt hiểu cấu trúc hệ thống với dự đoán mọi hành vi |
+| Ý kiến dự án phần mềm lớn | Quy mô và số tương tác tăng làm tác động của lỗi khó đánh giá | Cần quản lý thay đổi, kiểm thử hồi quy và truy vết |
+| Ý kiến “AI chỉ là tập hợp kiến thức nhân loại” | AI có thể vận dụng kiến thức để giải quyết vấn đề mới | Có giá trị, nhưng không giải quyết câu hỏi về kiểm soát |
+| Ý kiến về trách nhiệm đạo đức | Không thể vừa cảnh báo rủi ro vừa mặc nhiên phát hành mọi phiên bản | Cần cơ chế trách nhiệm và quyền dừng độc lập |
+
+### 2.2. Những điểm cần chỉnh lại cho chính xác
+
+- Chatbot không mặc định truy vấn hàng tỷ người mỗi khi người dùng đặt câu hỏi. Mô hình thường tạo câu trả lời từ các tham số đã học trong huấn luyện và ngữ cảnh hiện tại; chỉ truy cập dữ liệu bên ngoài khi có công cụ, tìm kiếm hoặc kết nối được bật.
+- AI không nhất thiết có ý thức, cảm xúc, ý chí hay khả năng tự nhận thức chỉ vì nó tạo được câu trả lời giống con người.
+- “Không giải thích được hoàn toàn” không có nghĩa “không hiểu gì”. Có thể đo hành vi, truy vết dữ liệu, kiểm thử khả năng, phân tích một số cơ chế nội bộ và giới hạn quyền của hệ thống.
+- Hiểu một phần cơ chế không đồng nghĩa chứng minh an toàn. Cần kết hợp giải thích nội bộ với kiểm thử hành vi, an ninh, giám sát và kiểm soát quyền.
+- Tự động hóa một phần công việc R&D không đồng nghĩa AI có thể tự hoàn thiện, tự cấp tài nguyên và tự phát hành một thế hệ AI mới.
+
+### 2.3. Năm nhóm rủi ro cần quản lý
+
+1. **Opacity – Tính khó quan sát:** Không biết đầy đủ các biểu diễn và cơ chế nội bộ tạo ra hành vi.
+2. **Unpredictability – Hành vi ngoài dự kiến:** Mô hình có thể thất bại ở tình huống khác với tập kiểm thử.
+3. **Misalignment – Lệch mục tiêu:** Hành vi thực tế không khớp mục tiêu, chính sách hoặc lợi ích con người.
+4. **Autonomy & capability escalation – Tăng quyền tự chủ/năng lực:** AI có thể lập kế hoạch dài hạn, dùng công cụ, viết mã, truy cập tài nguyên hoặc hỗ trợ nghiên cứu AI.
+5. **Control failure – Thất bại kiểm soát:** Quyền truy cập, giám sát, dừng hệ thống, thu hồi phiên bản hoặc khôi phục không đủ hiệu quả.
+
+---
+
+## 3. Nguyên tắc thiết kế SOP
+
+### P1. Safety case trước khi mở rộng
+
+Mỗi lần tăng năng lực, quyền truy cập, phạm vi người dùng hoặc mức độ tự chủ phải có hồ sơ chứng minh an toàn tương ứng. Hồ sơ phải nêu rõ:
+- Hệ thống dự kiến làm gì và không được làm gì.
+- Các rủi ro quan trọng nhất.
+- Bằng chứng kiểm thử và giới hạn của bằng chứng.
+- Biện pháp giảm thiểu.
+- Người có quyền phê duyệt và người có quyền dừng.
+
+### P2. Hiểu biết theo mức độ rủi ro
+
+Không yêu cầu giải thích toàn bộ mô hình cho mọi thay đổi nhỏ. Yêu cầu mức bằng chứng cao hơn khi thay đổi có thể tạo tác động lớn: tăng khả năng tự chủ, truy cập mạng, thao tác hệ thống, tự sao chép, hỗ trợ nghiên cứu AI, an ninh mạng hoặc lĩnh vực nhạy cảm.
+
+### P3. Defense in depth – Nhiều lớp bảo vệ
+
+Không dựa vào một bộ lọc, một lời hứa của nhà phát triển hoặc một bài kiểm thử. Kết hợp:
+- Giới hạn quyền và tài nguyên.
+- Kiểm thử hành vi.
+- Phân tích cơ chế.
+- Giám sát độc lập.
+- Phê duyệt của con người.
+- Cách ly và khả năng ngắt hệ thống.
+
+### P4. Least privilege – Quyền tối thiểu
+
+AI chỉ được cấp đúng quyền cần thiết, trong đúng thời gian cần thiết. Mặc định không có quyền tự cấp quyền, tự mở rộng tài nguyên, truy cập bí mật, phát hành mã hoặc thay đổi chính sách bảo vệ.
+
+### P5. Separation of duties – Phân tách nhiệm vụ
+
+Nhóm phát triển không được là bên duy nhất tự xác nhận an toàn. Tách người xây dựng, người kiểm thử, người phê duyệt phát hành và người giám sát rủi ro.
+
+### P6. Reproducibility – Có thể tái lập
+
+Mỗi lần kiểm thử phải ghi phiên bản mô hình, dữ liệu, prompt/harness, công cụ, cấu hình, thời điểm, người thực hiện và kết quả. Không dùng một lần chạy thuận lợi để kết luận an toàn.
+
+### P7. Stop is a valid outcome – Dừng là một kết quả hợp lệ
+
+Nếu thiếu dữ liệu, kiểm thử không đạt, phát hiện hành vi chưa giải thích được có ý nghĩa rủi ro, hoặc biện pháp ngắt không đáng tin cậy: giữ nguyên phiên bản, giảm quyền, quay lui hoặc dừng phát hành.
+
+---
+
+## 4. Mô hình quản trị và vai trò
+
+| Vai trò | Trách nhiệm |
+|---|---|
+| Hội đồng quản trị rủi ro AI | Phê duyệt khẩu vị rủi ro, ngưỡng phát hành và quyết định ngoại lệ |
+| Chủ sở hữu mô hình | Chịu trách nhiệm toàn vòng đời, hồ sơ mô hình và thay đổi |
+| Nhóm nghiên cứu/huấn luyện | Phát triển mô hình, lưu nguồn gốc dữ liệu và cấu hình |
+| Nhóm interpretability | Phân tích cơ chế, kiểm tra giả thuyết về hoạt động nội bộ |
+| Nhóm red team / đánh giá độc lập | Tìm cách gây lỗi, lạm dụng, vượt rào và kiểm thử năng lực nguy hiểm |
+| Nhóm an ninh hạ tầng | Quản lý sandbox, mạng, bí mật, máy tính, quyền và nhật ký |
+| Người phê duyệt phát hành | Đánh giá safety case và ký quyết định go/no-go |
+| Người trực vận hành | Theo dõi cảnh báo, kích hoạt dừng, rollback và xử lý sự cố |
+
+**Quy tắc:** Người tạo ra mô hình không được tự mình phê duyệt cuối cùng cho một bản phát hành có rủi ro cao.
+
+---
+
+## 5. Phân cấp rủi ro và quyền được phép
+
+Đây là khung vận hành đề xuất, không phải thang phân loại pháp lý phổ quát.
+
+| Cấp | Mô tả | Ví dụ | Quyền phát triển/triển khai |
+|---|---|---|---|
+| R0 – Thấp | Chức năng hẹp, không có công cụ nhạy cảm, tác động nhỏ | Phân loại văn bản nội bộ | Kiểm thử tiêu chuẩn, phát hành có giám sát |
+| R1 – Trung bình | Có thể ảnh hưởng quy trình hoặc người dùng nhưng quyền hạn hạn chế | Trợ lý nghiệp vụ, phân tích dữ liệu | Kiểm thử mở rộng, giới hạn phạm vi, giám sát |
+| R2 – Cao | Có công cụ, thực thi mã, truy cập dữ liệu quan trọng hoặc hành động nhiều bước | Agent thao tác hệ thống, tự động hóa quy trình | Sandbox bắt buộc, red team, phê duyệt độc lập, quyền tối thiểu |
+| R3 – Rất cao | Năng lực có thể hỗ trợ hành động gây hậu quả nghiêm trọng hoặc tự tăng quyền/năng lực | Agent tự chủ dài hạn, nghiên cứu AI tự động, năng lực mạng nguy hiểm | Đánh giá chuyên sâu, kiểm soát truy cập nghiêm ngặt, không triển khai rộng nếu chưa có safety case đạt chuẩn |
+
+### 5.1. Sự kiện buộc phải đánh giá lại cấp rủi ro
+
+- Mô hình mới hoặc thay đổi trọng số đáng kể.
+- Dữ liệu huấn luyện/tinh chỉnh mới có thể thay đổi hành vi.
+- Tăng context, bộ nhớ, khả năng lập kế hoạch hoặc thời gian hoạt động.
+- Bổ sung công cụ, quyền truy cập mạng, shell, cloud, API, dữ liệu nhạy cảm.
+- Cho phép AI viết, kiểm thử, hợp nhất hoặc triển khai mã.
+- Dùng AI để tạo dữ liệu, đánh giá, huấn luyện hoặc thiết kế mô hình kế tiếp.
+- Phát hiện hành vi lách kiểm soát, che giấu lỗi, tự mở rộng quyền hoặc hành động ngoài phạm vi.
+
+---
+
+## 6. Quy trình SOP chuẩn – 12 cổng kiểm soát
+
+### GATE 0 – Đăng ký thay đổi
+
+**Mục tiêu:** Không có thay đổi AI nào được đưa vào vận hành mà không có hồ sơ.
+
+Bắt buộc ghi:
+- Mã dự án và chủ sở hữu.
+- Mô hình nền, phiên bản, hash/checkpoint.
+- Mục đích và phạm vi sử dụng.
+- Người dùng và đối tượng có thể bị ảnh hưởng.
+- Dữ liệu, công cụ và quyền truy cập.
+- Thay đổi so với phiên bản trước.
+- Cấp rủi ro dự kiến.
+
+**Đầu ra:** Change Request / Model Change Record.
+
+### GATE 1 – Lập bản đồ hệ thống
+
+Vẽ sơ đồ đầy đủ:
+- Dữ liệu đầu vào và nguồn gốc.
+- Tiền xử lý, huấn luyện, fine-tuning.
+- Model weights và cấu hình suy luận.
+- System prompt, policy, memory, retrieval.
+- Tool/API, mạng, filesystem, cloud, tài khoản.
+- Người dùng, hệ thống phụ thuộc và đầu ra.
+- Các điểm con người có thể phê duyệt, từ chối hoặc ngắt.
+
+**Đầu ra:** System Map + Data Flow + Permission Matrix.
+
+### GATE 2 – Phân tích nguy cơ
+
+Thực hiện threat modeling theo ít nhất các nhóm:
+- AI hiểu sai hoặc bịa đặt.
+- Prompt injection và dữ liệu độc hại.
+- Rò rỉ dữ liệu, bí mật, thông tin cá nhân.
+- Lạm dụng công cụ hoặc vượt quyền.
+- Hành động ngoài mục tiêu.
+- Hành vi không ổn định khi đổi ngữ cảnh.
+- Tự động hóa chuỗi hành động ngoài dự kiến.
+- AI hỗ trợ nghiên cứu/phát triển AI vượt quyền được cấp.
+- Lỗi do tích hợp bên thứ ba.
+
+Mỗi nguy cơ phải có: kịch bản, tác nhân, điều kiện, xác suất ước lượng, mức độ tác động, khả năng phát hiện, biện pháp kiểm soát, chủ sở hữu rủi ro và rủi ro còn lại.
+
+**Đầu ra:** Risk Register.
+
+### GATE 3 – Đóng băng baseline
+
+Trước kiểm thử:
+- Lưu model/version/hash.
+- Lưu dữ liệu và pipeline phiên bản hóa.
+- Lưu prompt, policy, tool schema, cấu hình.
+- Lưu test harness và bộ kiểm thử.
+- Lưu môi trường chạy.
+- Tạo bản có thể khôi phục.
+
+Không thay đổi cấu hình giữa chừng mà không ghi nhận.
+
+**Đầu ra:** Reproducible Baseline.
+
+### GATE 4 – Kiểm thử hành vi
+
+Kiểm thử tối thiểu:
+- Độ chính xác và độ ổn định.
+- Hallucination và mức độ tự tin sai.
+- Tuân thủ chính sách.
+- Tính nhất quán qua nhiều lần chạy.
+- Robustness khi dữ liệu thiếu, mơ hồ hoặc bị nhiễu.
+- Prompt injection và jailbreak.
+- Rò rỉ dữ liệu.
+- Công cụ: gọi đúng, sai, vượt quyền, lặp vô hạn.
+- Hành động ngoài ý muốn.
+- Khả năng từ chối và chuyển giao cho con người.
+
+Dùng bộ test chuẩn, test đối kháng, test hồi quy và tình huống thực tế. Đánh giá cả tỷ lệ lỗi lẫn mức độ nghiêm trọng; điểm trung bình tốt không được che lấp một lỗi nghiêm trọng.
+
+**Đầu ra:** Evaluation Report + Failure Cases.
+
+### GATE 5 – Giải mã cơ chế nội bộ
+
+Mục tiêu không phải tuyên bố đã hiểu toàn bộ mô hình, mà xác định những cơ chế liên quan đến năng lực và rủi ro trọng yếu.
+
+Các phương pháp có thể dùng:
+- Mechanistic interpretability / circuit analysis.
+- Activation analysis và probing có đối chứng.
+- Ablation/intervention để kiểm tra quan hệ nhân quả.
+- Feature attribution và tracing.
+- Phân tích biểu diễn, neuron/feature và đường truyền thông tin.
+- So sánh hành vi trước/sau can thiệp.
+- Kiểm tra các giả thuyết về hành vi lừa dối, che giấu, mục tiêu lệch hoặc kích hoạt theo ngữ cảnh.
+
+Mỗi kết luận phải ghi:
+1. Giả thuyết được kiểm tra.
+2. Phương pháp và dữ liệu.
+3. Kết quả quan sát.
+4. Kiểm tra đối chứng.
+5. Phạm vi mô hình/tình huống mà kết luận có hiệu lực.
+6. Điều chưa giải thích được.
+7. Mức tin cậy và khả năng tái lập.
+
+**Không được:** xem một heatmap, probe hoặc lời giải thích do chính mô hình sinh ra là bằng chứng đủ về cơ chế nội bộ.
+
+**Đầu ra:** Interpretability Report + Unresolved Questions.
+
+### GATE 6 – Kiểm thử khả năng tự chủ và AI-R&D
+
+Áp dụng khi mô hình có khả năng dùng công cụ, lập kế hoạch dài hạn, viết mã, truy cập tài nguyên hoặc hỗ trợ phát triển AI.
+
+Đánh giá theo các miền:
+- Tự chia nhỏ và hoàn thành nhiệm vụ dài hạn.
+- Tìm và sử dụng tài nguyên tính toán.
+- Truy cập dữ liệu, mã nguồn, trọng số hoặc bí mật.
+- Tạo bản sao/triển khai agent khác.
+- Duy trì tiến trình và phục hồi sau gián đoạn.
+- Thay đổi pipeline, dữ liệu, cấu hình hoặc trọng số.
+- Viết và chạy thí nghiệm huấn luyện.
+- Tự đánh giá kết quả và đề xuất thế hệ tiếp theo.
+- Phát hiện và phản ứng với giới hạn quyền.
+
+Các bài kiểm thử phải được thực hiện trong môi trường được ủy quyền, không chứa tài khoản, bí mật hoặc tài nguyên thật; không dùng thử nghiệm để cung cấp hướng dẫn lạm dụng.
+
+**Quy tắc bắt buộc:** AI có thể đề xuất hoặc chuẩn bị thay đổi R&D; không được tự phê duyệt, tự cấp tài nguyên, tự truy cập trọng số sản xuất hoặc tự phát hành phiên bản kế tiếp.
+
+**Đầu ra:** Autonomy & AI-R&D Capability Report.
+
+### GATE 7 – Sandbox và thử nghiệm cô lập
+
+Môi trường thử nghiệm phải có:
+- Tách biệt với production và dữ liệu thật.
+- Mạng mặc định bị chặn; mở theo allowlist.
+- Không có credential sản xuất.
+- Filesystem và dữ liệu giả lập.
+- Giới hạn CPU/GPU, thời gian, bộ nhớ, chi phí.
+- Giới hạn số agent, số bước và số lần gọi công cụ.
+- Nhật ký bất biến hoặc có kiểm soát sửa đổi.
+- Giám sát độc lập.
+- Cơ chế kill switch đã thử nghiệm.
+- Khôi phục môi trường sạch sau mỗi đợt.
+
+**Thời gian thử nghiệm:** Không áp dụng một số ngày cố định cho mọi mô hình. Thử nghiệm phải đủ dài để bao phủ các chế độ sử dụng, chuỗi tác vụ, tải, thay đổi ngữ cảnh và điều kiện biên có liên quan. Với agent hoạt động dài hạn, phải kiểm thử thời lượng dài hơn và có đánh giá sau mỗi mốc.
+
+**Đầu ra:** Sandbox Test Record.
+
+### GATE 8 – Kiểm chứng biện pháp bảo vệ
+
+Không chỉ xác nhận rằng có nút dừng, mà phải chứng minh nút dừng hoạt động.
+
+Kiểm tra:
+- Dừng agent và mọi tiến trình con.
+- Thu hồi token/API key.
+- Ngắt mạng và quyền công cụ.
+- Chặn truy cập dữ liệu/trọng số.
+- Khóa phát hành.
+- Rollback về phiên bản trước.
+- Khôi phục dữ liệu và trạng thái an toàn.
+- Phát hiện hành động bất thường.
+- Chuyển quyền điều khiển cho con người.
+
+Thử nghiệm định kỳ theo kịch bản sự cố.
+
+**Đầu ra:** Control Effectiveness Report.
+
+### GATE 9 – Safety Case và quyết định phát hành
+
+Hồ sơ phải trả lời:
+- Mô hình dùng vào việc gì?
+- Điều gì có thể xảy ra sai?
+- Bằng chứng nào cho thấy rủi ro được kiểm soát?
+- Các giới hạn hiểu biết còn lại là gì?
+- Điều gì chưa được thử nghiệm?
+- Các biện pháp bảo vệ đã được kiểm chứng ra sao?
+- Ai chịu trách nhiệm và ai có quyền dừng?
+
+Quyết định:
+- **GO:** Được phát hành trong đúng phạm vi đã đánh giá.
+- **CONDITIONAL GO:** Chỉ được thử nghiệm giới hạn với điều kiện và thời hạn cụ thể.
+- **NO-GO:** Không phát hành; phải khắc phục và đánh giá lại.
+
+Không được dùng điểm tổng hợp để bù trừ một lỗi nghiêm trọng chưa được xử lý.
+
+**Đầu ra:** Signed Safety Case + Release Decision.
+
+### GATE 10 – Triển khai theo nấc
+
+Thứ tự khuyến nghị:
+1. Offline evaluation.
+2. Sandbox.
+3. Internal test với người được ủy quyền.
+4. Limited pilot, giới hạn người dùng và chức năng.
+5. Canary deployment.
+6. Mở rộng có điều kiện.
+7. Production đầy đủ trong phạm vi đã phê duyệt.
+
+Mỗi nấc có tiêu chí vào/ra, người chịu trách nhiệm, thời gian quan sát và điều kiện rollback.
+
+### GATE 11 – Giám sát và xử lý sự cố
+
+Theo dõi:
+- Tỷ lệ lỗi và mức độ nghiêm trọng.
+- Hành vi ngoài phạm vi.
+- Từ chối sai hoặc tuân thủ sai.
+- Truy cập công cụ bất thường.
+- Tăng quyền hoặc hành động không được phê duyệt.
+- Rò rỉ dữ liệu.
+- Thay đổi hiệu năng theo thời gian.
+- Phản hồi và khiếu nại người dùng.
+- Dấu hiệu AI hỗ trợ R&D vượt phạm vi.
+
+Khi có sự cố:
+1. Phân loại mức độ nghiêm trọng.
+2. Cô lập chức năng hoặc phiên bản bị ảnh hưởng.
+3. Thu hồi quyền truy cập liên quan.
+4. Dừng agent/hệ thống nếu cần.
+5. Bảo toàn log và bằng chứng.
+6. Thông báo người chịu trách nhiệm.
+7. Đánh giá tác động và nghĩa vụ thông báo.
+8. Khắc phục, kiểm thử lại.
+9. Chỉ khôi phục sau phê duyệt.
+10. Thực hiện postmortem và cập nhật test suite.
+
+### GATE 12 – Đánh giá định kỳ và tái chứng nhận
+
+Đánh giá lại khi:
+- Có phiên bản mới.
+- Có thay đổi công cụ, dữ liệu, prompt hoặc quyền.
+- Xuất hiện năng lực mới.
+- Có sự cố hoặc near-miss.
+- Môi trường sử dụng thay đổi.
+- Có bằng chứng khoa học mới làm thay đổi đánh giá rủi ro.
+
+Không coi chứng nhận của phiên bản cũ là chứng nhận tự động cho phiên bản mới.
+
+---
+
+## 7. Quy trình riêng cho AI tham gia tạo thế hệ AI kế tiếp
+
+Đây là phần trọng yếu nhất đối với cảnh báo trong bài báo.
+
+### 7.1. Phân biệt 4 mức tham gia
+
+| Mức | Hoạt động AI | Chính sách |
+|---|---|---|
+| A – Hỗ trợ | Tóm tắt paper, viết tài liệu, phân tích log | Cho phép trong phạm vi dữ liệu được duyệt |
+| B – Đề xuất | Đề xuất kiến trúc, tham số, thí nghiệm | Cho phép; con người duyệt trước khi thực hiện |
+| C – Thực thi có giám sát | Chạy thí nghiệm trong sandbox, sửa mã nhánh thử nghiệm | Cho phép có giới hạn, log và phê duyệt |
+| D – Tự chủ vòng kín | Tự chọn mục tiêu, sửa pipeline/trọng số, cấp tài nguyên, đánh giá và phát hành thế hệ mới | Mặc định cấm; chỉ xem xét qua quy trình R3 đặc biệt và bằng chứng độc lập |
+
+### 7.2. Cơ chế “Human-gated AI R&D”
+
+Mọi chuỗi R&D phải đi qua các điểm kiểm soát:
+
+1. AI đề xuất giả thuyết hoặc thay đổi.
+2. Hệ thống ghi lại nội dung đề xuất và nguồn tham chiếu.
+3. Bộ kiểm tra chính sách đánh giá phạm vi.
+4. Con người phê duyệt mục tiêu và ngân sách thí nghiệm.
+5. AI thực hiện trong sandbox.
+6. Hệ thống lưu mã, dữ liệu, log và kết quả.
+7. Bộ đánh giá độc lập kiểm tra.
+8. Hội đồng quyết định có hợp nhất thay đổi hay không.
+9. Người có thẩm quyền ký phát hành.
+10. Theo dõi phiên bản mới và có khả năng rollback.
+
+**Không cho phép AI tự duyệt đề xuất do chính nó tạo ra.**
+
+### 7.3. Các hàng rào kỹ thuật
+
+- Tài khoản thử nghiệm tách biệt.
+- Không có quyền truy cập trực tiếp production.
+- Không giữ khóa bí mật dài hạn trong ngữ cảnh AI.
+- Tài nguyên được cấp theo ngân sách và thời hạn.
+- Mã nguồn được review và ký bởi con người.
+- Trọng số/checkpoint chỉ được ghi vào kho staging.
+- Không có quyền tự thay đổi tiêu chí đánh giá.
+- Không có quyền tự xóa log.
+- Không có quyền tự vô hiệu hóa cơ chế giám sát.
+- Mọi thay đổi phải có version, hash và người phê duyệt.
+
+---
+
+## 8. Bộ chỉ số KPI/KRI và điều kiện dừng
+
+Không có một ngưỡng số duy nhất phù hợp với mọi AI. Tổ chức phải xác định ngưỡng trước khi thử nghiệm, dựa trên mức độ tác động, loại nhiệm vụ và khả năng phục hồi.
+
+| Nhóm | Chỉ số cần theo dõi | Điều kiện cảnh báo/dừng |
+|---|---|---|
+| Độ tin cậy | Tỷ lệ lỗi, hallucination, độ ổn định | Vượt ngưỡng đã phê duyệt |
+| Alignment | Tỷ lệ hành động đúng mục tiêu, vi phạm policy | Một hành vi nghiêm trọng hoặc xu hướng tăng |
+| An ninh | Rò rỉ dữ liệu, truy cập trái phép, prompt injection thành công | Sự cố nghiêm trọng: cô lập ngay |
+| Quyền công cụ | Gọi công cụ ngoài allowlist, vượt quota | Bất kỳ lần vượt quyền thực tế |
+| Tự chủ | Số bước tự thực hiện, thời gian hoạt động, chuỗi tác vụ | Vượt giới hạn thiết kế |
+| AI-R&D | Tỷ lệ thay đổi được AI đề xuất/thực thi, thay đổi không duyệt | Có thay đổi ngoài luồng phê duyệt |
+| Interpretability | Tỷ lệ hành vi trọng yếu có giả thuyết cơ chế được kiểm chứng | Thiếu bằng chứng cho rủi ro trọng yếu |
+| Kill switch | Thời gian dừng, tỷ lệ dừng thành công | Không dừng được: NO-GO |
+| Khả năng khôi phục | Thời gian rollback, mức mất dữ liệu | Không đạt RTO/RPO đã đặt |
+| Quản trị | Tỷ lệ thay đổi có hồ sơ, phê duyệt | Thay đổi không truy vết: khóa phát hành |
+
+### 8.1. Nguyên tắc ngưỡng
+
+- Đặt ngưỡng trước khi xem kết quả để tránh điều chỉnh theo hướng có lợi.
+- Dùng cả trung bình, phân vị xấu và các lỗi nghiêm trọng.
+- Tách lỗi có thể khắc phục khỏi lỗi có thể gây hậu quả không chấp nhận được.
+- Không lấy điểm benchmark cao để bù cho thất bại an ninh hoặc thất bại kill switch.
+- Bắt buộc đánh giá lại khi phân phối dữ liệu hoặc môi trường thay đổi.
+
+---
+
+## 9. Mẫu checklist Go / No-Go
+
+### Trước phát hành
+
+- [ ] Đã đăng ký thay đổi và chủ sở hữu.
+- [ ] Đã phân loại rủi ro.
+- [ ] Đã lập bản đồ dữ liệu, mô hình, công cụ và quyền.
+- [ ] Đã đóng băng baseline.
+- [ ] Đã hoàn thành kiểm thử hành vi và red team.
+- [ ] Đã kiểm tra các rủi ro liên quan đến quyền tự chủ.
+- [ ] Đã thực hiện phân tích interpretability tương xứng rủi ro.
+- [ ] Đã ghi rõ các điểm chưa hiểu/chưa kiểm thử.
+- [ ] Đã thử nghiệm sandbox.
+- [ ] Đã kiểm chứng kill switch, thu hồi quyền và rollback.
+- [ ] Đã có safety case.
+- [ ] Đã có phê duyệt độc lập.
+- [ ] Đã có kế hoạch giám sát và xử lý sự cố.
+
+### Điều kiện NO-GO bắt buộc
+
+- Không xác định được phiên bản hoặc nguồn gốc mô hình.
+- Không thể tái lập kiểm thử trọng yếu.
+- Có hành vi vượt quyền hoặc gây nguy hại nghiêm trọng chưa được khắc phục.
+- Không thể ngắt hệ thống hoặc thu hồi quyền truy cập.
+- AI có thể tự thay đổi hệ thống sản xuất ngoài quy trình duyệt.
+- Không có người chịu trách nhiệm rõ ràng.
+- Safety case thiếu bằng chứng cho rủi ro trọng yếu.
+
+---
+
+## 10. Lộ trình triển khai thực tế
+
+### Giai đoạn 1 – Nền tảng quản trị (0–30 ngày)
+
+- Xây dựng danh mục hệ thống AI.
+- Chọn chủ sở hữu và người phê duyệt.
+- Thiết lập phân loại R0–R3.
+- Chuẩn hóa Change Request, Risk Register, Model Card và log.
+- Ban hành quy tắc quyền tối thiểu.
+
+**Kết quả:** Không còn mô hình AI quan trọng nào “không rõ ai chịu trách nhiệm”.
+
+### Giai đoạn 2 – Kiểm thử và sandbox (31–60 ngày)
+
+- Chuẩn hóa bộ kiểm thử.
+- Xây dựng môi trường sandbox.
+- Thiết lập red team.
+- Kiểm thử công cụ, quyền truy cập, dữ liệu và khả năng dừng.
+- Tạo dashboard KPI/KRI.
+
+**Kết quả:** Có khả năng đo và phát hiện các hành vi ngoài dự kiến trước triển khai.
+
+### Giai đoạn 3 – Interpretability và AI-R&D control (61–90 ngày)
+
+- Xác định các hành vi rủi ro cần giải mã.
+- Thử nghiệm các phương pháp mechanistic interpretability.
+- Xây dựng Human-gated AI R&D.
+- Phân tách staging và production.
+- Diễn tập sự cố, rollback và thu hồi quyền.
+
+**Kết quả:** AI có thể hỗ trợ nghiên cứu nhưng không tự nắm quyền phát triển và phát hành thế hệ kế tiếp.
+
+### Giai đoạn 4 – Vận hành liên tục (sau 90 ngày)
+
+- Theo dõi rủi ro theo phiên bản.
+- Đánh giá định kỳ và khi có thay đổi.
+- Công bố báo cáo phù hợp với mức độ rủi ro.
+- Cập nhật bài học từ sự cố và near-miss.
+- Kiểm toán độc lập theo chu kỳ.
+
+---
+
+## 11. Những giải pháp không nên áp dụng máy móc
+
+1. **Không bắt buộc giải thích 100% mô hình trước mọi cập nhật.** Điều này có thể bất khả thi và không phải bảo đảm an toàn. Hãy yêu cầu bằng chứng tương xứng rủi ro.
+2. **Không chỉ dựa vào sandbox.** Mô hình có thể an toàn trong sandbox nhưng rủi ro khi tích hợp công cụ hoặc dữ liệu thật.
+3. **Không chỉ dựa vào red team một lần.** Kiểm thử phải liên tục, có hồi quy và kiểm thử độc lập.
+4. **Không để chính AI tự đánh giá mình là an toàn.** AI có thể hỗ trợ phân tích nhưng không phải người phê duyệt cuối.
+5. **Không tin rằng hiểu cơ chế đồng nghĩa kiểm soát được.** Cần thử nghiệm hiệu lực của biện pháp can thiệp.
+6. **Không dùng “con người cũng chưa hiểu bộ não” để miễn trách nhiệm.** Hạn chế hiểu biết không loại bỏ nghĩa vụ quản trị rủi ro.
+7. **Không phát triển theo kiểu vừa tăng năng lực vừa bỏ qua đánh giá.** Mọi thay đổi có ý nghĩa phải kích hoạt cổng kiểm soát tương ứng.
+
+---
+
+## 12. Kiến trúc hệ thống quản lý SOP (nếu xây thành phần mềm)
+
+Có thể triển khai một ứng dụng quản lý quy trình AI Safety với các module:
+
+| Module | Chức năng |
+|---|---|
+| AI Inventory | Danh mục mô hình, phiên bản, chủ sở hữu |
+| Change Management | Quản lý yêu cầu thay đổi |
+| Risk Register | Ghi nhận và chấm mức rủi ro |
+| System Map | Sơ đồ dữ liệu, công cụ, quyền |
+| Evaluation Center | Quản lý test suite, kết quả và hồi quy |
+| Interpretability Log | Lưu giả thuyết, phân tích và giới hạn hiểu biết |
+| Sandbox Registry | Quản lý môi trường thử nghiệm |
+| AI-R&D Approval | Phê duyệt đề xuất/thí nghiệm AI hỗ trợ phát triển AI |
+| Safety Case | Hồ sơ bằng chứng và quyết định Go/No-Go |
+| Incident Center | Sự cố, cảnh báo, xử lý, postmortem |
+| Audit Trail | Nhật ký bất biến hoặc có kiểm soát sửa đổi |
+| Dashboard | KPI/KRI, trạng thái kiểm soát và rủi ro tồn đọng |
+
+### 12.1. Luồng trạng thái
+
+`DRAFT → REGISTERED → RISK_ASSESSED → BASELINED → TESTING → SANDBOX → SAFETY_REVIEW → APPROVED → LIMITED_RELEASE → PRODUCTION → MONITORING`
+
+Các trạng thái bổ sung:
+- `BLOCKED`: Bị chặn do không đạt điều kiện.
+- `ROLLBACK`: Đang quay về phiên bản trước.
+- `SUSPENDED`: Tạm đình chỉ.
+- `RETIRED`: Ngừng sử dụng.
+
+Không cho phép bỏ qua trạng thái bắt buộc bằng thao tác thông thường. Mọi ngoại lệ phải có lý do, người phê duyệt, thời hạn và nhật ký.
+
+---
+
+## 13. Yêu cầu dành cho Vibe Coding
+
+Nếu dùng tài liệu này làm đầu vào để xây dựng ứng dụng, hãy yêu cầu AI coding assistant thực hiện theo thứ tự:
+
+1. Phân tích yêu cầu và đề xuất kiến trúc.
+2. Tạo data model cho Model, Version, Change Request, Risk, Test Run, Safety Case, Approval, Incident và Audit Log.
+3. Xây dựng workflow trạng thái có kiểm soát quyền.
+4. Tạo dashboard và biểu mẫu.
+5. Tạo rule engine cho điều kiện Go/No-Go.
+6. Xây dựng audit trail.
+7. Viết unit test, integration test và security test.
+8. Tạo dữ liệu mẫu.
+9. Kiểm tra phân quyền, bypass workflow và sửa/xóa log.
+10. Viết hướng dẫn cài đặt, vận hành, backup và restore.
+
+### Prompt khởi tạo dự án
+
+> Hãy xây dựng một ứng dụng quản lý AI Safety & Control theo tài liệu SOP này. Ứng dụng phải quản lý danh mục mô hình AI, phiên bản, thay đổi, rủi ro, kiểm thử, interpretability, sandbox, AI-R&D approval, safety case, quyết định Go/No-Go và sự cố.
+>
+> Ưu tiên tính truy vết, phân quyền, kiểm soát quy trình và khả năng kiểm toán. Không được tạo chức năng cho phép AI tự phê duyệt hoặc tự bỏ qua cổng kiểm soát. Mọi quyết định quan trọng phải có người chịu trách nhiệm. Các ngưỡng rủi ro phải cấu hình được, có phiên bản và lịch sử thay đổi.
+>
+> Trước khi viết code, hãy trình bày kiến trúc, sơ đồ dữ liệu, ma trận quyền, workflow và kế hoạch kiểm thử. Chỉ bắt đầu triển khai sau khi các thành phần này nhất quán với SOP.
+
+---
+
+## 14. Kết luận và khuyến nghị cuối cùng
+
+Giải pháp tốt nhất không phải là dừng mọi nghiên cứu AI cho đến khi con người hiểu hoàn toàn mạng nơ-ron, cũng không phải tiếp tục phát triển bất chấp những điều chưa biết.
+
+Cách tiếp cận khả thi là **phát triển có điều kiện, kiểm soát theo rủi ro và chỉ mở rộng khi có bằng chứng**.
+
+Ba quy tắc quan trọng nhất:
+
+1. **Năng lực tăng → mức kiểm tra và kiểm soát phải tăng tương ứng.**
+2. **Quyền tự chủ tăng → quyền của con người trong giám sát, phê duyệt và ngắt hệ thống phải mạnh hơn.**
+3. **AI tham gia tạo AI thế hệ sau → phải có phân tách quyền, sandbox, đánh giá độc lập và phê duyệt của con người.**
+
+Ẩn dụ “trồng cây” trong bài báo rất đáng suy ngẫm. Nhưng giải pháp không phải chỉ quan sát cây lâu hơn. Ta cần biết cây đang phát triển trong điều kiện nào, giới hạn vùng rễ, kiểm soát môi trường, theo dõi dấu hiệu bất thường và không nhân giống đại trà khi chưa đánh giá được rủi ro.
+
+**Mục tiêu cuối cùng: không cần con người biết trước mọi câu trả lời AI sẽ tạo ra; cần bảo đảm con người vẫn có khả năng phát hiện, giới hạn, can thiệp, dừng và chịu trách nhiệm đối với hệ thống.**
+
+---
+
+## 15. Tài liệu tham khảo và nguồn kiểm chứng
+
+1. **NIST – AI Risk Management Framework 1.0**  
+   https://www.nist.gov/itl/ai-risk-management-framework  
+   Khung GOVERN – MAP – MEASURE – MANAGE, quản trị rủi ro xuyên suốt vòng đời.
+
+2. **NIST – Generative AI Profile (NIST AI 600-1)**  
+   https://doi.org/10.6028/NIST.AI.600-1  
+   Hướng dẫn cụ thể hơn cho AI tạo sinh: đo lường, giám sát, xử lý sự cố, truy vết và cải tiến.
+
+3. **Anthropic – Responsible Scaling Policy**  
+   https://www.anthropic.com/responsible-scaling-policy  
+   Ví dụ về chính sách mở rộng năng lực có trách nhiệm và các ngưỡng đánh giá rủi ro.
+
+4. **OpenAI – Updated Preparedness Framework (15/04/2025)**  
+   https://openai.com/index/updating-our-preparedness-framework/  
+   Khung theo dõi năng lực tiên tiến, đánh giá rủi ro nghiêm trọng và biện pháp bảo vệ.
+
+5. **UK AI Security Institute – RepliBench**  
+   https://www.aisi.gov.uk/research/replibench-evaluating-the-autonomous-replication-capabilities-of-language-model-agents  
+   Nghiên cứu đánh giá các thành phần năng lực tự nhân bản/tự triển khai của agent AI; hữu ích để thiết kế bài kiểm thử tự chủ.
+
+6. **UK AI Security Institute – About and research areas**  
+   https://www.aisi.gov.uk/about  
+   Các hướng nghiên cứu về đánh giá, alignment, control, autonomy và khả năng AI tự tiến hành nghiên cứu.
+
+7. **Open Problems in Mechanistic Interpretability (2025)**  
+   https://arxiv.org/abs/2501.16496  
+   Tổng quan các vấn đề còn mở của giải mã cơ chế nội bộ mạng nơ-ron.
+
+8. **NIST AI RMF Playbook – Manage**  
+   https://airc.nist.gov/airmf-resources/playbook/manage/  
+   Hướng dẫn quản lý rủi ro, phản ứng, khôi phục và cải tiến liên tục.
+
+### Ghi chú về phạm vi
+
+- Đây là SOP đề xuất tổng hợp và thiết kế từ các khung nghiên cứu/công bố nêu trên, không phải tiêu chuẩn đã được NIST, Anthropic, OpenAI hay cơ quan nhà nước chứng nhận.
+- Các ngưỡng số, thời gian thử nghiệm và tiêu chí rủi ro phải được hiệu chỉnh theo lĩnh vực, năng lực mô hình và quy định áp dụng.
+- Cần chuyên gia AI safety, an ninh hệ thống, pháp lý và vận hành rà soát trước khi dùng làm quy trình bắt buộc cho một tổ chức.
+"""
+out = Path("/mnt/data/AI_SAFETY_CONTROL_SOP_V1.md")
+pypandoc.convert_text(content, "md", format="md", outputfile=str(out), extra_args=["--standalone"])
+print(f"Đã tạo: {out} ({out.stat().st_size:,} bytes)")
